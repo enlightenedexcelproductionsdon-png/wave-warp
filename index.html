@@ -1,0 +1,399 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wave Warp Video Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+        .canvas-container {
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        input[type="range"] {
+            accent-color: #3b82f6;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400">
+                Wave Warp Studio
+            </h1>
+            <p class="text-slate-400 mt-2">Professional video distortion with fixed high-compatibility export</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Sidebar Controls -->
+            <div class="lg:col-span-1 space-y-6 bg-slate-800/50 p-6 rounded-2xl backdrop-blur-md border border-slate-700">
+                <div>
+                    <label class="block text-sm font-semibold mb-4 text-slate-200">Video Source</label>
+                    <input type="file" id="videoInput" accept="video/*" class="hidden">
+                    <button id="uploadBtn" onclick="document.getElementById('videoInput').click()" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-500 rounded-lg transition-all font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        Upload Video
+                    </button>
+                </div>
+
+                <div class="space-y-5">
+                    <h3 class="text-lg font-bold border-b border-slate-700 pb-2 text-blue-400">Effect Parameters</h3>
+                    
+                    <div class="space-y-1">
+                        <div class="flex justify-between items-center">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Angle</label>
+                            <span id="angleVal" class="text-sm font-mono text-blue-300">0°</span>
+                        </div>
+                        <input type="range" id="angle" min="0" max="360" value="0" class="w-full">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between items-center">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Magnitude</label>
+                            <span id="magVal" class="text-sm font-mono text-blue-300">20</span>
+                        </div>
+                        <input type="range" id="magnitude" min="0" max="100" value="20" class="w-full">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between items-center">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Spacing</label>
+                            <span id="spacingVal" class="text-sm font-mono text-blue-300">100</span>
+                        </div>
+                        <input type="range" id="spacing" min="10" max="500" value="100" class="w-full">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between items-center">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Speed</label>
+                            <span id="speedVal" class="text-sm font-mono text-blue-300">1.0x</span>
+                        </div>
+                        <input type="range" id="speed" min="0" max="50" value="10" class="w-full">
+                    </div>
+                </div>
+
+                <div class="pt-4 space-y-3">
+                    <button id="exportBtn" disabled class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-all font-bold text-white shadow-xl flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Export Unmuted Video
+                    </button>
+                    <div id="statusContainer" class="text-center min-h-[1.5rem]">
+                        <p id="statusMsg" class="text-xs font-bold uppercase tracking-widest text-blue-400"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview Area -->
+            <div class="lg:col-span-2 space-y-4">
+                <div class="canvas-container aspect-video border-2 border-slate-700 bg-black">
+                    <canvas id="glCanvas" class="max-w-full max-h-full object-contain"></canvas>
+                    <div id="dropZone" class="absolute inset-0 flex items-center justify-center bg-slate-900 pointer-events-none transition-opacity">
+                        <div class="text-center p-8">
+                            <p class="text-slate-400 font-medium">Upload a video to begin</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Video Controls -->
+                <div id="mediaControls" class="bg-slate-800/80 p-4 rounded-xl flex items-center gap-4 hidden border border-slate-700 shadow-lg">
+                    <button id="playPause" class="text-blue-400 hover:text-blue-300 transition-transform active:scale-90">
+                        <svg id="playIcon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        <svg id="pauseIcon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="5" height="16"/><rect x="13" y="4" width="5" height="16"/></svg>
+                    </button>
+                    <div class="flex-grow bg-slate-700 h-2 rounded-full overflow-hidden relative cursor-pointer" id="progressContainer">
+                        <div id="progressBar" class="absolute top-0 left-0 h-full bg-blue-500 w-0"></div>
+                    </div>
+                    <button id="muteToggle" class="text-slate-400 hover:text-white transition-colors">
+                        <svg id="unmutedIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                        <svg id="mutedIcon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9l-5 5H2v-4h2l5-5zM11 5v4.5"/><path d="M11 14.5V19l-5-4.5"/><path d="M15.54 8.46a5 5 0 0 1 .46 1.54"/><path d="M19.07 4.93a10 10 0 0 1 1.93 5.07"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <video id="sourceVideo" class="hidden" loop crossorigin="anonymous" playsinline muted></video>
+
+    <script>
+        const canvas = document.getElementById('glCanvas');
+        const gl = canvas.getContext('webgl', { 
+            preserveDrawingBuffer: true, 
+            alpha: false,
+            antialias: false,
+            powerPreference: "high-performance"
+        });
+        const video = document.getElementById('sourceVideo');
+        const videoInput = document.getElementById('videoInput');
+        const exportBtn = document.getElementById('exportBtn');
+        const statusMsg = document.getElementById('statusMsg');
+
+        let audioCtx, audioSource, audioDestination;
+        let isExporting = false;
+        let lastFrameTime = -1;
+
+        const controls = {
+            angle: document.getElementById('angle'),
+            magnitude: document.getElementById('magnitude'),
+            spacing: document.getElementById('spacing'),
+            speed: document.getElementById('speed'),
+            angleVal: document.getElementById('angleVal'),
+            magVal: document.getElementById('magVal'),
+            spacingVal: document.getElementById('spacingVal'),
+            speedVal: document.getElementById('speedVal')
+        };
+
+        controls.angle.oninput = (e) => controls.angleVal.innerText = `${e.target.value}°`;
+        controls.magnitude.oninput = (e) => controls.magVal.innerText = e.target.value;
+        controls.spacing.oninput = (e) => controls.spacingVal.innerText = e.target.value;
+        controls.speed.oninput = (e) => controls.speedVal.innerText = `${(e.target.value/10).toFixed(1)}x`;
+
+        const vsSource = `
+            attribute vec2 a_position;
+            attribute vec2 a_texCoord;
+            varying vec2 v_texCoord;
+            void main() {
+                gl_Position = vec4(a_position, 0, 1);
+                v_texCoord = a_texCoord;
+            }
+        `;
+
+        const fsSource = `
+            precision mediump float;
+            uniform sampler2D u_image;
+            uniform float u_time;
+            uniform float u_angle;
+            uniform float u_magnitude;
+            uniform float u_spacing;
+            varying vec2 v_texCoord;
+
+            void main() {
+                float rad = u_angle * 0.01745329;
+                vec2 dir = vec2(cos(rad), sin(rad));
+                float freq = 6.283185 / max(u_spacing / 500.0, 0.01);
+                float amp = u_magnitude / 500.0;
+                float dist = dot(v_texCoord, dir);
+                float offset = sin(dist * freq + u_time) * amp;
+                vec2 warpedCoord = v_texCoord + vec2(-dir.y, dir.x) * offset;
+                if (warpedCoord.x < 0.0 || warpedCoord.x > 1.0 || warpedCoord.y < 0.0 || warpedCoord.y > 1.0) {
+                    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+                } else {
+                    gl_FragColor = texture2D(u_image, warpedCoord);
+                }
+            }
+        `;
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            return shader;
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, vsSource));
+        gl.attachShader(program, createShader(gl, gl.FRAGMENT_SHADER, fsSource));
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const positionBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+
+        const texCoordBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, texCoordBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0]), gl.STATIC_DRAW);
+
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        let startTime = Date.now();
+
+        function renderLoop() {
+            if (video.readyState >= 2) {
+                const currentTime = video.currentTime;
+                gl.useProgram(program);
+                const posLoc = gl.getAttribLocation(program, "a_position");
+                gl.enableVertexAttribArray(posLoc);
+                gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+                const texLoc = gl.getAttribLocation(program, "a_texCoord");
+                gl.enableVertexAttribArray(texLoc);
+                gl.bindBuffer(gl.ARRAY_BUFFER, texCoordBuffer);
+                gl.vertexAttribPointer(texLoc, 2, gl.FLOAT, false, 0, 0);
+
+                if (currentTime !== lastFrameTime || isExporting) {
+                    gl.activeTexture(gl.TEXTURE0);
+                    gl.bindTexture(gl.TEXTURE_2D, texture);
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+                    lastFrameTime = currentTime;
+                }
+
+                const elapsed = (Date.now() - startTime) / 1000 * (controls.speed.value / 10);
+                gl.uniform1f(gl.getUniformLocation(program, "u_time"), elapsed);
+                gl.uniform1f(gl.getUniformLocation(program, "u_angle"), parseFloat(controls.angle.value));
+                gl.uniform1f(gl.getUniformLocation(program, "u_magnitude"), parseFloat(controls.magnitude.value));
+                gl.uniform1f(gl.getUniformLocation(program, "u_spacing"), parseFloat(controls.spacing.value));
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+                
+                if (!isExporting) {
+                    const progress = (video.currentTime / video.duration) * 100;
+                    document.getElementById('progressBar').style.width = `${progress || 0}%`;
+                }
+            }
+            requestAnimationFrame(renderLoop);
+        }
+
+        async function initAudioSystem() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioSource = audioCtx.createMediaElementSource(video);
+                audioDestination = audioCtx.createMediaStreamDestination();
+                audioSource.connect(audioDestination);
+                audioSource.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') await audioCtx.resume();
+        }
+
+        videoInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                video.src = url;
+                video.load();
+                video.onloadedmetadata = () => {
+                    const limit = 1280;
+                    let w = video.videoWidth;
+                    let h = video.videoHeight;
+                    if (w > limit) {
+                        h = (limit / w) * h;
+                        w = limit;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    gl.viewport(0, 0, w, h);
+                    exportBtn.disabled = false;
+                    document.getElementById('dropZone').classList.add('hidden');
+                    document.getElementById('mediaControls').classList.remove('hidden');
+                };
+            }
+        };
+
+        document.getElementById('playPause').onclick = async () => {
+            await initAudioSystem();
+            if (video.paused) {
+                video.play();
+                document.getElementById('playIcon').classList.add('hidden');
+                document.getElementById('pauseIcon').classList.remove('hidden');
+            } else {
+                video.pause();
+                document.getElementById('playIcon').classList.remove('hidden');
+                document.getElementById('pauseIcon').classList.add('hidden');
+            }
+        };
+
+        document.getElementById('muteToggle').onclick = async () => {
+            await initAudioSystem();
+            video.muted = !video.muted;
+            document.getElementById('unmutedIcon').classList.toggle('hidden', video.muted);
+            document.getElementById('mutedIcon').classList.toggle('hidden', !video.muted);
+        };
+
+        document.getElementById('progressContainer').onclick = (e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            video.currentTime = ((e.clientX - rect.left) / rect.width) * video.duration;
+        };
+
+        exportBtn.onclick = async () => {
+            if (isExporting) return;
+            await initAudioSystem();
+            isExporting = true;
+            exportBtn.disabled = true;
+            statusMsg.innerText = "Initializing Recorder...";
+
+            // Determine compatible mimeType
+            const types = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm',
+                'video/mp4'
+            ];
+            const mimeType = types.find(t => MediaRecorder.isTypeSupported(t));
+
+            const videoStream = canvas.captureStream(30);
+            const combinedStream = new MediaStream([
+                ...videoStream.getVideoTracks(),
+                ...audioDestination.stream.getAudioTracks()
+            ]);
+
+            const recorder = new MediaRecorder(combinedStream, {
+                mimeType,
+                videoBitsPerSecond: 6000000 
+            });
+
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+            
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: mimeType });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `warped-export-${Date.now()}.webm`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                isExporting = false;
+                exportBtn.disabled = false;
+                statusMsg.innerText = "Export Finished!";
+                setTimeout(() => { if(!isExporting) statusMsg.innerText = ""; }, 3000);
+            };
+
+            // Setup video for recording
+            video.pause();
+            video.currentTime = 0;
+            video.muted = false;
+
+            // Wait for seek to complete to avoid starting with a black frame
+            video.onseeked = function startRecording() {
+                video.onseeked = null; // Remove listener
+                recorder.start();
+                video.play();
+                
+                const checker = setInterval(() => {
+                    const p = Math.floor((video.currentTime / video.duration) * 100);
+                    statusMsg.innerText = `Exporting: ${p}%`;
+                    document.getElementById('progressBar').style.width = `${p}%`;
+                    
+                    if (video.ended || video.currentTime >= video.duration - 0.1) {
+                        clearInterval(checker);
+                        recorder.stop();
+                        video.pause();
+                        video.currentTime = 0;
+                    }
+                }, 100);
+            };
+        };
+
+        renderLoop();
+    </script>
+</body>
+</ht
